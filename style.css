@@ -1322,3 +1322,48 @@ body {
 
 /* Character guide equipment / monster recommendations. */
 .recommendation-note{display:block;margin-top:5px;color:#e7cd93;font-size:11px;line-height:1.45;white-space:normal}.modal__item--alternative{border-color:#a294bb;background:#282332}.modal__item--alternative .artifact-recommendation{background:#b5a5cc;color:#211a2b}
+
+.equipment-guide-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 16px 0;
+  flex-shrink: 0;
+}
+.equipment-guide-choices p {
+  grid-column: 1 / -1;
+  margin: 0 0 2px;
+  color: var(--text-secondary, #a5a7b7);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.equipment-guide-choices button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 9px 6px;
+  border: 1px solid var(--border-strong, #454862);
+  border-radius: 8px;
+  background: #1a1c2a;
+  color: var(--text-secondary, #e4e5f2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: center;
+  word-break: keep-all;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.equipment-guide-choices button:hover { background: #252139; }
+.equipment-guide-choices button[aria-pressed="true"] {
+  border-color: #aa91ff;
+  background: #302650;
+  color: #fff;
+}
+.equipment-guide-choices button:focus-visible {
+  outline: 2px solid #c5b4ff;
+  outline-offset: 2px;
+}
+@media (max-width: 420px) {
+  .equipment-guide-choices { grid-template-columns: 1fr; gap: 6px; }
+  .equipment-guide-choices button { min-height: 36px; }
+}

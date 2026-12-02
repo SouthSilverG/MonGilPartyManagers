@@ -1,6 +1,6 @@
 /* User-supplied character guide recommendations. Display only; does not alter catalog IDs or saves. */
 const CHARACTER_GEAR_GUIDES = {
-"char_game_104301": {"name":"루","equipment":[{"name":"고철 군주","pieces":2,"note":"","alternative":false,"parts":["hat","shoes"]},{"name":"철혈 집행자","pieces":2,"note":"","alternative":false,"parts":["top","gloves"]}],"legend":"레기눌라","link":[],"sub":[]},
+"char_game_104301": {"name":"루","equipment":[{"name":"고철 군주","pieces":2,"note":"","alternative":false,"parts":["hat","shoes"]},{"name":"철혈 집행자","pieces":2,"note":"","alternative":false,"parts":["top","gloves"]}],"legend":"레기눌라","link":[{"name":"황금향의 파수꾼","note":""},{"name":"굴각","note":""}],"sub":[{"name":"아몬","note":""},{"name":"스푼머거","note":""},{"name":"챱스틱머거","note":""},{"name":"스카","note":""},{"name":"스크랩 호더","note":""}]},
 "char_game_104201": {"name":"매드","equipment":[{"name":"만월의 밤","pieces":4,"note":"","alternative":false}],"legend":"레기눌라","link":[{"name":"두억시니","note":""},{"name":"이매망량","note":""}],"sub":[{"name":"얼음주먹 가이","note":""},{"name":"스카","note":""},{"name":"라그나돈","note":""}]},
   "char_vivian": {
     "name": "비비안",
@@ -1114,6 +1114,27 @@ const CHARACTER_GEAR_GUIDES = {
   }
 };
 
+
+const CHARACTER_GEAR_COMBINATIONS = {
+  char_game_104301: [
+    {label:'고철 2 + 집행자 2',equipment:[{name:'고철 군주',pieces:2,parts:['hat','shoes']},{name:'철혈 집행자',pieces:2,parts:['top','gloves']}]},
+    {label:'정령왕 2 + 요호 2',equipment:[{name:'정령왕',pieces:2,parts:['hat','top']},{name:'요호의 투지',pieces:2,parts:['gloves','shoes']}]},
+    {label:'정령왕 2 + 집행자 2',equipment:[{name:'정령왕',pieces:2,parts:['hat','shoes']},{name:'철혈 집행자',pieces:2,parts:['top','gloves']}]}
+  ]
+};
+const selectedGearGuideCombinations = new Map();
+function selectedEquipmentGuide(characterId){
+  const combinations=CHARACTER_GEAR_COMBINATIONS[characterId];
+  return combinations?combinations[selectedGearGuideCombinations.get(characterId)||0].equipment:CHARACTER_GEAR_GUIDES[characterId]?.equipment||[];
+}
+function renderEquipmentGuideChoices(characterId,part,onChange){
+  const combinations=CHARACTER_GEAR_COMBINATIONS[characterId];if(!combinations)return null;
+  const group=document.createElement('div');group.id='equipmentGuideChoices';group.className='equipment-guide-choices';group.setAttribute('role','group');group.setAttribute('aria-label','추천 장비 조합');
+  const label=document.createElement('p');label.textContent='추천 조합 · 선택해도 장착 장비는 바뀌지 않습니다.';group.appendChild(label);
+  combinations.forEach((combination,index)=>{const button=document.createElement('button');button.type='button';button.textContent=combination.label;button.setAttribute('aria-pressed',String(index===(selectedGearGuideCombinations.get(characterId)||0)));button.addEventListener('click',()=>{selectedGearGuideCombinations.set(characterId,index);group.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));onChange(equipmentPickerItems(characterId,part));});group.appendChild(button);});
+  return group;
+}
+
 function guidePickerItems(items, entries) {
   const normalize=s=>String(s||'').replace(/\s/g,'');
   return items.map((item,index)=>{
@@ -1124,7 +1145,7 @@ function guidePickerItems(items, entries) {
 }
 function equipmentPickerItems(characterId,part) {
   const guide=CHARACTER_GEAR_GUIDES[characterId];
-  return guidePickerItems(EQUIPMENT[part]||[],(guide?.equipment||[]).filter(e=>!e.parts||e.parts.includes(part)).map(e=>({...e,note:e.pieces+'세트'})));
+  return guidePickerItems(EQUIPMENT[part]||[],selectedEquipmentGuide(characterId).filter(e=>!e.parts||e.parts.includes(part)).map(e=>({...e,note:e.pieces+'세트'})));
 }
 function monsterPickerItems(characterId,items,kind) {
   const guide=CHARACTER_GEAR_GUIDES[characterId];

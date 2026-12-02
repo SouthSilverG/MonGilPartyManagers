@@ -422,10 +422,12 @@ function computeModalColumns() {
   return cols > 0 ? cols : 1;
 }
 
-function openModal({ title, items, onSelect, onClear, getSelectedIds }) {
+function openModal({ title, items, onSelect, onClear, getSelectedIds, equipmentGuide }) {
   modalContext = { items, onSelect, onClear, getSelectedIds, filteredItems: items, page: 0 };
   modalTitle.textContent = title;
   modalSearch.value = "";
+  document.getElementById("equipmentGuideChoices")?.remove();
+  if(equipmentGuide){const choices=renderEquipmentGuideChoices(equipmentGuide.characterId,equipmentGuide.part,items=>{if(!modalContext)return;modalContext.items=items;const query=modalSearch.value.trim().toLowerCase();renderModalList(items.filter(item=>item.name.toLowerCase().includes(query)));});if(choices)modalSearch.before(choices);}
   // 열 개수를 측정하려면 모달이 실제로 화면에 보여서 너비를 가진 다음이어야
   // 하므로, 목록을 그리기 전에 먼저 보이게 합니다.
   modalOverlay.classList.remove("hidden");
@@ -607,6 +609,7 @@ slotsEl.addEventListener("click", (e) => {
     openModal({
       title: EQUIPMENT_LABELS[equipKey] + " 선택",
       items: equipmentPickerItems(slot.character, equipKey),
+      equipmentGuide: {characterId:slot.character,part:equipKey},
       onSelect: (id) => {
         slot.equipment[equipKey] = id;
         closeModal();
