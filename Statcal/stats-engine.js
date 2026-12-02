@@ -168,10 +168,12 @@
      if(q.canto>=2)verified.push([103429,'보니 · 돌파 2 / 호른 연주 중 팀 치피 (5초)',{conditional:true,team:true}]);
     }
     if(cid===104301){
+     const levelBonus=rows('CHARACTER_CANTO').find(r=>r.CHARACTER_ID===cid&&r.CANTO_LEVEL===q.canto)?.SKLEVEL_ADD||0;
+     const rooSkillLevel=Math.min(16,q.skillLevel+levelBonus);
      const roleCondition=party.slots.filter(slot=>{const ch=character(slot.character);return ch&&ch.STATUS_TYPE!==4;}).length>=2;
      const skillKeys={0:'basicDamage',1:'specialDamage',2:'ultimateDamage',5:'rooDodgeDamage',8:'rooPlungeDamage'};
-     const skillDeltas=gid=>parameters(gid,q.canto,q.skillLevel).filter(p=>p.ABILITY_TYPE===1157&&skillKeys[p.PARAM_1]).map(p=>({key:skillKeys[p.PARAM_1],value:p.PARAM_2/100}));
-     const val=(gid,type,param='PARAM_1')=>parameters(gid,q.canto,q.skillLevel).find(p=>p.ABILITY_TYPE===type)?.[param]/100||0;
+     const skillDeltas=gid=>parameters(gid,q.canto,rooSkillLevel).filter(p=>p.ABILITY_TYPE===1157&&skillKeys[p.PARAM_1]).map(p=>({key:skillKeys[p.PARAM_1],value:p.PARAM_2/100}));
+     const val=(gid,type,param='PARAM_1')=>parameters(gid,q.canto,rooSkillLevel).find(p=>p.ABILITY_TYPE===type)?.[param]/100||0;
      verified=[];replacements.push(...Array.from({length:100},(_,n)=>104300+n));
      const buff=(gid,label,rules={})=>verified.push([gid,label,{conditional:true,maxStack:1,team:false,unsupported:false,title:label.replace('루 · ',''),...rules}]);
      if(roleCondition){
@@ -179,7 +181,7 @@
       const deltas=skillDeltas(104312),value=deltas[0]?.value||0;
       buff(104312,'루 · 분석 - 섬멸 데이터 공유',{team:true,excludeOwner:true,targetElement:4,deltas,conversions:[],text:'자신과 다른 역할의 팀원 2명 이상 편성 시: 자신을 제외한 번개 팀원의 기본·특수·궁극·회피 반격·급습 피해 '+value+'% 증가.'});
      }
-     const lightning=val(104315,10044,'PARAM_2'),critParam=parameters(104315,q.canto,q.skillLevel).find(p=>p.ABILITY_TYPE===10048);
+     const lightning=val(104315,10044,'PARAM_2'),critParam=parameters(104315,q.canto,rooSkillLevel).find(p=>p.ABILITY_TYPE===10048);
      buff(104315,'루 · 퇴각 후 해킹 데이터 / 다른 번개 팀원',{team:true,excludeOwner:true,targetElement:4,deltas:[{key:'lightning',value:lightning}],conversions:[{from:'crit',to:'critDmg',ratio:critParam.PARAM_2/10000,cap:0,sourceCap:100}],text:'퇴각 후 자신을 제외한 번개 팀원: 번개 피해 '+lightning+'% 증가, 루 치확 1%당 치피 '+critParam.PARAM_2/10000+'% 증가.'});
      buff(104337,'루 · 방화벽 프로토콜',{team:true,targetElement:4,nonStat:true,deltas:[],conversions:[],text:'특수 스킬 시 자신'+(q.canto>=1?' 및 번개 팀원':'')+' 보호막. 퇴각 시 약점 데이터 최대 중첩이면 다른 번개 팀원에게도 부여. 보호막·경직 방지와 치확에 따른 보호막 추가량은 일반 능력치에 합산하지 않습니다.'});
      if(q.canto>=1){buff(104334,'루 · 돌파 1 / 치명타 확률',{deltas:[{key:'crit',value:val(104334,1111)}],conversions:[],text:'치명타 확률 15% 증가.'});buff(104322,'루 · 돌파 1 / 특수 후 번개 팀 공격력',{team:true,targetElement:4,deltas:[{key:'atk',value:val(104322,1005)}],conversions:[],text:'특수 스킬 사용 후 20초간 번개 팀원 공격력 20% 증가.'});}
@@ -187,8 +189,8 @@
      if(q.canto>=3)buff(10607,'루 · 돌파 3 / 특수 재사용 감소',{conditional:false,deltas:[{key:'cooldown',value:val(10607,10098)}],conversions:[],text:'특수 스킬 재사용 대기시간 4.5% 감소.'});
      if(q.canto>=4)buff(1043014,'루 · 강화 기본 공격 1~3단 총 피해',{deltas:[{key:'rooEnhancedBasicTotal',value:q.canto>=6?96:16}],conversions:[],text:'강화 기본 공격 1~3단 각각 총 피해 '+(q.canto>=6?'16% + 80% = 96':'16')+'% 증가. 일반 기본 공격 피해와 별도입니다.'});
      if(q.canto>=5)buff(10601,'루 · 돌파 5 / 기본 공격 피해',{conditional:false,deltas:[{key:'basicDamage',value:6}],conversions:[],text:'기본 공격 피해 6% 증가.'});
-     if(q.canto>=6)buff(104326,'루 · 돌파 6 / 퇴각·오버플로우 후 번개 팀원',{team:true,targetElement:4,maxStack:8,deltas:[{key:'critDmg',value:val(104326,1131)},{key:'boss',value:val(104326,1388)}],conversions:[],text:'퇴각 또는 오버플로우 진입 후 15초: 치피 18.6%·보스 피해 5.6% 증가. 원본 데이터의 최대 8중첩을 가정합니다.',remainder:['8중첩의 실제 유지·발동 간격은 서버 오픈 후 실게임 확인 필요. 오버차지는 강화 기본 3단에서 데이터 대신 소모되며 일반 스탯에 합산하지 않습니다.']});
-     buff(1043013,'루 · 돌파 스킬 레벨 / 자원 규칙',{nonStat:true,deltas:[],conversions:[],text:'기본·교체·특수·궁극 스킬 레벨 '+(q.canto>=5?4:q.canto>=3?2:0)+' 증가. 약점 데이터 최대 4중첩, 1돌 특수 사용 시 수집 3중첩. 데이터 수집·오버플로우·오버차지 및 타격 계수는 설명용이며 정적 능력치에 직접 합산하지 않습니다.'});
+     if(q.canto>=6)buff(104326,'루 · 돌파 6 / 퇴각·오버플로우 후 번개 팀원',{team:true,targetElement:4,maxStack:1,deltas:[{key:'critDmg',value:val(104326,1131)},{key:'boss',value:val(104326,1388)}],conversions:[],text:'퇴각 또는 오버플로우 진입 후 15초: 치피 18.6%·보스 피해 5.6% 증가. 설명에 명시된 1회 발동 수치를 적용합니다.',remainder:['재발동 시 합산·갱신 여부는 미확인입니다. 원본 최대 중첩 필드만으로 8배 합산하지 않습니다. 오버차지는 강화 기본 3단에서 데이터 대신 소모되며 일반 스탯에 합산하지 않습니다.']});
+     buff(1043013,'루 · 돌파 스킬 레벨 / 자원 규칙',{nonStat:true,deltas:[],conversions:[],text:'기본·교체·특수·궁극 스킬 레벨 '+levelBonus+' 증가. 약점 데이터 최대 4중첩, 1돌 특수 사용 시 수집 3중첩. 교체 스킬 해킹 데이터의 수치형 버프에는 스킬 레벨 증가분을 반영합니다. 데이터 수집·오버플로우·오버차지 및 직접 타격 계수는 일반 능력치에 합산하지 않습니다.'});
     }
     if(cid===104201){
      if(q.canto>=3)verified.push([10605,'매드 · 돌파 3 / 지원 스킬 피해',{title:'첫 번째 폭음',conditional:false,text:'지원 스킬 피해 6% 증가.'}]);
