@@ -97,7 +97,7 @@
    if(!found.length)found.push({...root,deltas:[],conversions:[],unsupported:true,label:'아티팩트 · '+loc(T.ITEM_CUBE[aid].ITEM_NAME_LOCAL),remainder:['캐릭터 스탯 증가 외 효과: 보호막·회복·자원 충전 등은 합산 제외']});
    return found;
   }
-  function emptySlot(){return {level:60,levelGrade:4,canto:0,artifactLevel:60,artifactGrade:4,overlap:1,skillLevel:1,sanctuary:0,ring:{ring1:{grade:5,slot:'A',level:60,levelGrade:0,values:[0,0,0,0]},ring2:{grade:5,slot:'A',level:60,levelGrade:0,values:[0,0,0,0]},ring3:{grade:5,slot:'A',level:60,levelGrade:0,values:[0,0,0,0]}},legend:{grade:5,slot:'A',level:60,levelGrade:4,values:[0,0,0,0],types:[null,null,null,null]},equipment:{},effects:{}};}
+  function emptySlot(){return {level:60,levelGrade:4,canto:0,artifactLevel:60,artifactGrade:4,overlap:1,skillLevel:1,rooSkillBaseLevel:12,sanctuary:0,ring:{ring1:{grade:5,slot:'A',level:60,levelGrade:0,values:[0,0,0,0]},ring2:{grade:5,slot:'A',level:60,levelGrade:0,values:[0,0,0,0]},ring3:{grade:5,slot:'A',level:60,levelGrade:0,values:[0,0,0,0]}},legend:{grade:5,slot:'A',level:60,levelGrade:4,values:[0,0,0,0],types:[null,null,null,null]},equipment:{},effects:{}};}
   function defaults(){return {version:3,autoEffects:true,foodMain:null,foodSide:null,legendOptions:{},sanctuaryLevels:{},slots:[emptySlot(),emptySlot(),emptySlot()]};}
   function sanitize(raw){const d=defaults(),num=(v,min,max,def)=>Number.isFinite(Number(v))?Math.min(max,Math.max(min,Number(v))):def;if(!raw||typeof raw!=='object')return d;
    d.autoEffects=raw.autoEffects!==false;
@@ -106,7 +106,7 @@
    for(const [elm,v] of Object.entries(raw.sanctuaryLevels||{}))if(elements[elm])d.sanctuaryLevels[elm]=num(v,0,50,0);
    for(const f of ['foodMain','foodSide'])if(typeof raw[f]==='string'&&T.ITEM_LIST[raw[f]]?.ITEM_TYPE===41)d[f]=raw[f];
    if(d.foodMain===d.foodSide)d.foodSide=null;
-   d.slots=d.slots.map((s,i)=>{let r=raw.slots?.[i];if(!r||typeof r!=='object')return s;for(const [f,min,max] of [['level',1,60],['levelGrade',0,6],['canto',0,6],['artifactLevel',1,60],['artifactGrade',0,5],['overlap',1,5],['skillLevel',1,16],['sanctuary',0,50]])s[f]=num(r[f],min,max,s[f]);
+   d.slots=d.slots.map((s,i)=>{let r=raw.slots?.[i];if(!r||typeof r!=='object')return s;for(const [f,min,max] of [['level',1,60],['levelGrade',0,6],['canto',0,6],['artifactLevel',1,60],['artifactGrade',0,5],['overlap',1,5],['skillLevel',1,16],['rooSkillBaseLevel',1,12],['sanctuary',0,50]])s[f]=num(r[f],min,max,s[f]);
     for(const k of ['ring1','ring2','ring3','legend']){let q=k==='legend'?r.legend:r.ring?.[k],z=k==='legend'?s.legend:s.ring[k];if(q){for(const [f,min,max] of [['grade',1,5],['level',1,60],['levelGrade',0,4]])z[f]=num(q[f],min,max,z[f]);z.grade=5;z.level=60;z.slot=['A','B','C'].includes(q.slot)?q.slot:'A';z.values=Array.from({length:4},(_,j)=>num(q.values?.[j],0,10000,0));if(k==='legend'){z.types=uniqueTypes(q.types);z.monsterId=typeof q.monsterId==='string'?q.monsterId:null;}}}
     for(const [k,q] of Object.entries(r.equipment||{}))if(['hat','top','gloves','shoes'].includes(k)&&q&&typeof q==='object')s.equipment[k]={atk:num(raw.version>=2?q.atk:0,0,100000,0),crit:num(q.crit,0,10000,0),critDmg:num(q.critDmg,0,10000,0),mainType:fields[Number(q.mainType)]?Number(q.mainType):1,mainValue:num(q.mainValue,0,100000,0)};
     for(const [k,q] of Object.entries(r.effects||{}))if(/^[-\w:]+$/.test(k)&&q&&typeof q==='object')s.effects[k]={on:q.on===true,stacks:num(q.stacks,1,100,1),scope:q.scope==='team'?'team':'self'};s.level=60;s.levelGrade=4;s.artifactLevel=60;s.artifactGrade=4;return s;});return d;
@@ -169,7 +169,7 @@
     }
     if(cid===104301){
      const levelBonus=rows('CHARACTER_CANTO').find(r=>r.CHARACTER_ID===cid&&r.CANTO_LEVEL===q.canto)?.SKLEVEL_ADD||0;
-     const rooSkillLevel=Math.min(16,q.skillLevel+levelBonus);
+     const rooSkillLevel=Math.min(16,Math.trunc(q.rooSkillBaseLevel||12)+levelBonus);
      const roleCondition=party.slots.filter(slot=>{const ch=character(slot.character);return ch&&ch.STATUS_TYPE!==4;}).length>=2;
      const skillKeys={0:'basicDamage',1:'specialDamage',2:'ultimateDamage',5:'rooDodgeDamage',8:'rooPlungeDamage'};
      const skillDeltas=gid=>parameters(gid,q.canto,rooSkillLevel).filter(p=>p.ABILITY_TYPE===1157&&skillKeys[p.PARAM_1]).map(p=>({key:skillKeys[p.PARAM_1],value:p.PARAM_2/100}));
@@ -182,7 +182,7 @@
       buff(104312,'루 · 분석 - 섬멸 데이터 공유',{team:true,excludeOwner:true,targetElement:4,deltas,conversions:[],text:'자신과 다른 역할의 팀원 2명 이상 편성 시: 자신을 제외한 번개 팀원의 기본·특수·궁극·회피 반격·급습 피해 '+value+'% 증가.'});
      }
      const lightning=val(104315,10044,'PARAM_2'),critParam=parameters(104315,q.canto,rooSkillLevel).find(p=>p.ABILITY_TYPE===10048);
-     buff(104315,'루 · 퇴각 후 해킹 데이터 / 다른 번개 팀원',{team:true,excludeOwner:true,targetElement:4,deltas:[{key:'lightning',value:lightning}],conversions:[{from:'crit',to:'critDmg',ratio:critParam.PARAM_2/10000,cap:0,sourceCap:100}],text:'퇴각 후 자신을 제외한 번개 팀원: 번개 피해 '+lightning+'% 증가, 루 치확 1%당 치피 '+critParam.PARAM_2/10000+'% 증가.'});
+     buff(104315,'루 · 퇴각 후 해킹 데이터 / 다른 번개 팀원',{team:true,excludeOwner:true,targetElement:4,deltas:[{key:'lightning',value:lightning}],conversions:[{from:'crit',to:'critDmg',ratio:critParam.PARAM_2/10000,cap:0,sourceCap:100}],text:'스킬 '+rooSkillLevel+'레벨 (기본 '+q.rooSkillBaseLevel+' + 돌파 '+levelBonus+') 기준, 퇴각 후 자신을 제외한 번개 팀원: 번개 피해 '+lightning+'% 증가, 루 치확 1%당 치피 '+critParam.PARAM_2/10000+'% 증가.'});
      buff(104337,'루 · 방화벽 프로토콜',{team:true,targetElement:4,nonStat:true,deltas:[],conversions:[],text:'특수 스킬 시 자신'+(q.canto>=1?' 및 번개 팀원':'')+' 보호막. 퇴각 시 약점 데이터 최대 중첩이면 다른 번개 팀원에게도 부여. 보호막·경직 방지와 치확에 따른 보호막 추가량은 일반 능력치에 합산하지 않습니다.'});
      if(q.canto>=1){buff(104334,'루 · 돌파 1 / 치명타 확률',{deltas:[{key:'crit',value:val(104334,1111)}],conversions:[],text:'치명타 확률 15% 증가.'});buff(104322,'루 · 돌파 1 / 특수 후 번개 팀 공격력',{team:true,targetElement:4,deltas:[{key:'atk',value:val(104322,1005)}],conversions:[],text:'특수 스킬 사용 후 20초간 번개 팀원 공격력 20% 증가.'});}
      if(q.canto>=2){buff(104323,'루 · 돌파 2 / 퇴각 데이터 소모',{team:true,excludeOwner:true,targetElement:4,maxStack:4,deltas:[{key:'lightning',value:val(104323,10044,'PARAM_2')}],conversions:[],text:'퇴각 데이터 소모 중첩당 다른 번개 팀원 번개 피해 7% 증가. 최대 4중첩, 15초.'});buff(104324,'루 · 돌파 2 / 기본 5단·강화 기본 데이터 소모',{deltas:[{key:'lightning',value:val(104324,10044,'PARAM_2')}],conversions:[],text:'기본 5단 또는 강화 기본으로 데이터 소모 후 3초, 자신 번개 피해 25% 증가.'});buff(104332,'루 · 돌파 2 / 비조작 지원 스킬',{nonStat:true,deltas:[],conversions:[],text:'비조작 중 다른 팀원 특수 사용 시 600% 공격 2회·5초 번개 약화·번개 팀원 체력 회복(루 공격력 15%). 발동 간격 6초. 직접 타격 피해·회복량은 일반 스탯에 합산하지 않습니다.'});}
