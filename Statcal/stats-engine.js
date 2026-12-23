@@ -60,6 +60,20 @@
   function sanctuaryEffect(cid,q){const c=T.CHARACTER_LIST[cid];const unlocked=rows('DUNGEON_ELEMENTAL_BONUS').filter(r=>r.ELEMENTAL===c.ELEMENTAL_TYPE&&r.BONUS_TYPE===1&&r.LEVEL<=q.sanctuary).reduce((n,r)=>n+(r.PARAM1||0),0);if(!unlocked)return null;const candidates=rows('DUNGEON_ELEMENTAL_SKILL').filter(r=>r.CHARACTER_ID===cid&&r.CANTO<=q.canto&&r.SKILL_LEVEL<=unlocked).sort((a,b)=>b.CANTO-a.CANTO||b.SKILL_LEVEL-a.SKILL_LEVEL);const row=candidates[0];if(!row)return null;const text=description(row.ABIL_LOCAL_DESC,row.ABIL_LOCAL_DESC_PARAM,q.canto,row.SKILL_LEVEL),deltas=[];const aliases=[['공격력','atk'],['치명타 확률','crit'],['치명타 피해','critDmg'],['관통률','penetration'],['기본 공격 피해','basicDamage'],['특수 스킬 피해','specialDamage'],['궁극 스킬 피해','ultimateDamage'],['불 속성 피해','fire'],['얼음 속성 피해','ice'],['바람 속성 피해','wind'],['번개 속성 피해','lightning'],['땅 속성 피해','earth']];for(const [label,key] of aliases){const rx=new RegExp(label+'(?:가|이|은|는)?\\s*([\\d.]+)%\\s*증가','g');for(const m of text.matchAll(rx))deltas.push({key,value:Number(m[1])});}const reduced=text.match(/받는 피해가?\s*([\d.]+)%\s*감소/);if(reduced)deltas.push({key:'damageReduction',value:Number(reduced[1])});let targetElement=0;for(const [label,id] of [['물리',1],['불',2],['얼음',3],['번개',4],['바람',5],['땅',6]])if(text.replace(/편성된 [^,.]+명 이상[^,.]*[,.]?/g,'').includes(label+' 속성 팀원'))targetElement=id;const team=/모든 팀원|속성 팀원|교체된 팀원/.test(text);const count=text.match(/편성된 (불|얼음|번개|바람|땅) 속성 팀원이 (\d+)명 이상/);return {gid:row.ABIL_GROUP_ID[0],title:loc(row.ABIL_LOCAL_TITLE)||'성소 해금 스킬',text,deltas,conversions:[],maxStack:Number(text.match(/최대\s*(\d+)중첩/)?.[1])||1,team,targetElement,conditional:true,unsupported:false,nonStat:!deltas.length,conditionCount:count?{element:({불:2,얼음:3,번개:4,바람:5,땅:6})[count[1]],count:Number(count[2])}:null,level:row.SKILL_LEVEL,remainder:[]};}
   function artifactEffects(aid,ov,q){
    const root=compile(ov.OPTION_VALUE,q.canto,q.skillLevel),found=[],seen=new Set();
+   if(aid>=1100056&&aid<=1100059){
+    const base=ov.OPTION_VALUE;
+    const value=(offset,type)=>parameters(base+offset).find(p=>p.ABILITY_TYPE===type).PARAM_1/100;
+    const node=(offset,label,deltas,maxStack=1,team=false)=>({...root,gid:base+offset,title:label,label:'패스 아티팩트 · '+label,team,maxStack,deltas,conversions:[],conditional:true,unsupported:false,scopeUnverified:false,nonStat:false});
+    if(aid===1100056)return [
+     node(3,'교체 또는 특수 사용',[{key:'atk',value:value(3,1105)}]),
+     node(1,'직접 조작 중 공격 적중',[{key:'crit',value:value(1,1111)},{key:'critDmg',value:value(2,1131)}],5)];
+    if(aid===1100057)return [node(1,'공격 적중 · 3중첩 시 치명타 피해 추가',[{key:'atk',value:value(1,1105)},{key:'critDmg',value:value(2,1131),minStacks:3,stacks:1}],3)];
+    if(aid===1100058)return [
+     node(1,'교체 또는 지원 사용',[{key:'critDmg',value:value(1,1131)},{key:'crit',value:value(1,1111)}]),
+     node(2,'교체·지원 효과 중 공격 적중',[{key:'atk',value:value(2,1105)}])];
+    return [node(1,'공격 적중 · 모든 팀원',[{key:'atk',value:value(1,1105)},{key:'crit',value:value(2,1111)}],1,true),
+     {...node(3,'궁극 사용 · 팀 회복',[],1,true),nonStat:true}];
+   }
    if(aid===1100054){
     const node=(offset,label,keys)=>{
      const gid=ov.OPTION_VALUE+offset;
@@ -132,9 +146,13 @@
    party.slots.forEach((s,i)=>{const c=character(s.character),q=detail.slots[i];if(!c)return;
     const push=(gid,key,label,forced={})=>{const e=compile(gid,q.canto,q.skillLevel);let targetElement=0;for(const [name,n] of [['물리',1],['불',2],['얼음',3],['번개',4],['바람',5],['땅',6]])if(new RegExp(name+'\\s*속성(?:인|의)?\\s*(?:캐릭터|팀원)').test(e.text))targetElement=n;if(/같은 속성/.test(e.text))targetElement=c.ELEMENTAL_TYPE;out.push({...e,owner:i,key:i+':'+key,label,targetElement,...forced});};
     const sets={};for(const id of Object.values(s.equipment)){const group=data.maps.equipmentSets?.[id];if(group)sets[group]=(sets[group]||0)+1;}for(const [group,count] of Object.entries(sets))for(const r of rows('EQUIP_SET'))if(r.SET_OPTION_GROUP===Number(group)&&r.SET_COUNT<=count)push(r.ITEM_ABILITY_GROUP,'set-'+r.ITEM_ABILITY_GROUP,'장비 '+r.SET_COUNT+'세트');
-    let aid=Number(data.maps.artifacts[s.artifact]),a=T.ITEM_CUBE[aid],ov=a&&rows('CUBE_OVERLAP').find(r=>r.CUBE_ID===Number(data.maps.artifacts[s.artifact])&&r.OVERLAP_LEVEL===q.overlap);if(ov){push(ov.OPTION_VALUE,'artifact','아티팩트');for(const n of [3,5])if(q.overlap>=n&&ov['FUSION_VALUE_'+n])push(ov['FUSION_VALUE_'+n],'artifact-fusion-'+n,'아티팩트 결합 '+n+'단계',[1100047,1100052,1100053,1100054].includes(Number(data.maps.artifacts[s.artifact]))?{ownerRole:aid===1100054?3:Number(data.maps.artifacts[s.artifact])===1100053?4:Number(data.maps.artifacts[s.artifact])===1100052?2:Number(data.maps.artifacts[s.artifact])===1100053?4:1}:{});}
-    if(ov){out=out.filter(e=>e.key!==i+':artifact');for(const e of artifactEffects(Number(data.maps.artifacts[s.artifact]),ov,q))out.push({...e,ownerRole:aid===1100054?3:Number(data.maps.artifacts[s.artifact])===1100053?4:Number(data.maps.artifacts[s.artifact])===1100052?2:Number(data.maps.artifacts[s.artifact])===1100047?1:0,owner:i,key:i+':artifact-node-'+e.gid});}
-    for(const rk of ['ring1','ring2','ring3']){let r=card(s.ringMonsters[rk],'monsters',q.ring[rk].grade);if(r)push(r.ABILITY_VALUE,rk,rk.replace('ring','몬스터링 '));}
+    let aid=Number(data.maps.artifacts[s.artifact]),a=T.ITEM_CUBE[aid],role=aid>=1100056&&aid<=1100059?({1100056:1,1100057:3,1100058:2,1100059:4})[aid]:({1100047:1,1100052:2,1100053:4,1100054:3})[aid]||0,ov=a&&rows('CUBE_OVERLAP').find(r=>r.CUBE_ID===Number(data.maps.artifacts[s.artifact])&&r.OVERLAP_LEVEL===q.overlap);if(ov){push(ov.OPTION_VALUE,'artifact','아티팩트');for(const n of [3,5])if(q.overlap>=n&&ov['FUSION_VALUE_'+n])push(ov['FUSION_VALUE_'+n],'artifact-fusion-'+n,'아티팩트 결합 '+n+'단계',role?{ownerRole:role}:{});}
+    if(ov){out=out.filter(e=>e.key!==i+':artifact');for(const e of artifactEffects(Number(data.maps.artifacts[s.artifact]),ov,q))out.push({...e,ownerRole:role,owner:i,key:i+':artifact-node-'+e.gid});}
+    for(const rk of ['ring1','ring2','ring3']){let r=card(s.ringMonsters[rk],'monsters',q.ring[rk].grade);if(r){
+     const g=r.ABILITY_VALUE,holiday=g>=4360111&&g<=4361511,team=g<4361111;
+     const p=holiday&&parameters(g+1000000)[0];
+     push(g,rk,rk.replace('ring','몬스터링 '),holiday?{team,conditional:true,targetElement:0,maxStack:1,scopeUnverified:false,unsupported:false,nonStat:false,deltas:[{key:team?'earth':'support',value:(team?p.PARAM_2:p.PARAM_1)/100}]}:{});
+    }}
     let legend=card(s.legendMonster,'legends',q.legend.grade);if(legend)for(const f of ['ABILITY_VALUE','ABILITY_LEGEND_01','ABILITY_LEGEND_02'])if(legend[f])push(legend[f],'legend-'+f,'전설 몬스터링');
     // Verified activation/target rules for the example party. Enhanced versions replace their base versions.
     const cid=Number(data.maps.characters[s.character]);
