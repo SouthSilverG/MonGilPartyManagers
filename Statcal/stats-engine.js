@@ -5,7 +5,7 @@
  const positionWeights=[0,2083,1889,1724,1588,1334,1250,1177,1111,1053,935,874,819,772,730,660,629,600,574,551,510,485,462,442,423,395,380,366,353,341,322,282,273,264,256,244,237,230,224,218,209,191,186,181,176,170,166,162,158,154,149,139,136,133,130,126,123,121,118,116,113,107,104,102,100,98,96,94,92,91,89,85,83,81,80,78,77,76,74,73,72,69,68,67,65,64,63,62,61,60,59,57,56,56,55,54,53,52,51,51,49];
  const roleConversions={1:{from:'brawlerFlat',to:'brawl'},2:{from:'slayerFlat',to:'suppress'},3:{from:'destroyerFlat',to:'groggy'},4:{from:'supporterFlat',to:'support'}};
  const elements={1:'physical',2:'fire',3:'ice',4:'lightning',5:'wind',6:'earth'};
- const names={rooEnhancedBasicTotal:'루 강화 기본 공격 1~3단 총 피해',rooDodgeDamage:'회피 반격 피해',rooPlungeDamage:'급습 공격 피해',supportSkillDamage:'지원 스킬 피해',retreatSkillDamage:'퇴각 스킬 피해',esdeEnhancedBasicDamage:'강화 기본 공격 피해',esdeBasicDamage:'예리도 강화 기본 공격 3단 피해',esdeSupportDamage:'예리도 지원 스킬 피해',windBasicDamage:'바람 속성 기본 공격 피해',windSpecialDamage:'바람 속성 특수 스킬 피해',windmillDamage:'윈드밀 킥 총 피해',nextSpecialDamage:'다음 특수 스킬 총 피해',highPunchDamage:'고속 펀치 피해',normal:'일반 몬스터 피해',cooldown:'특수 스킬 재사용 대기시간 감소',tagCooldown:'캐릭터 교체 재사용 대기시간 감소',physicalRes:'물리 속성 저항',fireRes:'불 속성 저항',iceRes:'얼음 속성 저항',windRes:'바람 속성 저항',lightningRes:'번개 속성 저항',earthRes:'땅 속성 저항',waterRes:'물 속성 저항',darkRes:'암흑 속성 저항',specialAtk:'특수 스킬 한정 공격력 증가',basicDamage:'기본 공격 피해',specialDamage:'특수 스킬 피해',ultimateDamage:'궁극 스킬 피해',tagDamage:'교체 스킬 피해',damageReduction:'받는 피해 감소',ultimateGauge:'궁극 스킬 충전율',roleFlat:'역할 특화',brawlerFlat:'난투',destroyerFlat:'파괴',slayerFlat:'암살',supporterFlat:'지원',atk:'공격력',def:'방어력',hp:'체력',crit:'치명타 확률',critDmg:'치명타 피해',penetration:'관통률',suppress:'제압 피해',groggy:'무력화 피해',weakness:'약점 속성 피해',boss:'보스 몬스터 피해',support:'지원 피해 증가',brawl:'난전 피해',fire:'불 속성 피해',ice:'얼음 속성 피해',lightning:'번개 속성 피해',wind:'바람 속성 피해',earth:'땅 속성 피해',physical:'물리 속성 피해'};
+ const names={...{"daisyAll":"모든 스킬 피해","daisySpecial":"특수 스킬 총 피해","daisyRetreat":"퇴각 스킬 총 피해","daisySnowman":"눈사람 총 피해","daisyBasic":"기본 공격 총 피해","daisySnow":"눈 내리는 날 총 피해","daisyCooldown":"특수 스킬 재사용 대기시간 감소"},rooEnhancedBasicTotal:'루 강화 기본 공격 1~3단 총 피해',rooDodgeDamage:'회피 반격 피해',rooPlungeDamage:'급습 공격 피해',supportSkillDamage:'지원 스킬 피해',retreatSkillDamage:'퇴각 스킬 피해',esdeEnhancedBasicDamage:'강화 기본 공격 피해',esdeBasicDamage:'예리도 강화 기본 공격 3단 피해',esdeSupportDamage:'예리도 지원 스킬 피해',windBasicDamage:'바람 속성 기본 공격 피해',windSpecialDamage:'바람 속성 특수 스킬 피해',windmillDamage:'윈드밀 킥 총 피해',nextSpecialDamage:'다음 특수 스킬 총 피해',highPunchDamage:'고속 펀치 피해',normal:'일반 몬스터 피해',cooldown:'특수 스킬 재사용 대기시간 감소',tagCooldown:'캐릭터 교체 재사용 대기시간 감소',physicalRes:'물리 속성 저항',fireRes:'불 속성 저항',iceRes:'얼음 속성 저항',windRes:'바람 속성 저항',lightningRes:'번개 속성 저항',earthRes:'땅 속성 저항',waterRes:'물 속성 저항',darkRes:'암흑 속성 저항',specialAtk:'특수 스킬 한정 공격력 증가',basicDamage:'기본 공격 피해',specialDamage:'특수 스킬 피해',ultimateDamage:'궁극 스킬 피해',tagDamage:'교체 스킬 피해',damageReduction:'받는 피해 감소',ultimateGauge:'궁극 스킬 충전율',roleFlat:'역할 특화',brawlerFlat:'난투',destroyerFlat:'파괴',slayerFlat:'암살',supporterFlat:'지원',atk:'공격력',def:'방어력',hp:'체력',crit:'치명타 확률',critDmg:'치명타 피해',penetration:'관통률',suppress:'제압 피해',groggy:'무력화 피해',weakness:'약점 속성 피해',boss:'보스 몬스터 피해',support:'지원 피해 증가',brawl:'난전 피해',fire:'불 속성 피해',ice:'얼음 속성 피해',lightning:'번개 속성 피해',wind:'바람 속성 피해',earth:'땅 속성 피해',physical:'물리 속성 피해'};
  const plain=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/\\n/g,'\n');
  Object.assign(names,{madDuckDamage:'오리 폭탄 총 피해',madSpecialTotalDamage:'매드 특수 스킬 총 피해',madIgnitedSkillDamage:'발화 대상 스킬 총 피해'});
  function make(data){
@@ -60,6 +60,14 @@
   function sanctuaryEffect(cid,q){const c=T.CHARACTER_LIST[cid];const unlocked=rows('DUNGEON_ELEMENTAL_BONUS').filter(r=>r.ELEMENTAL===c.ELEMENTAL_TYPE&&r.BONUS_TYPE===1&&r.LEVEL<=q.sanctuary).reduce((n,r)=>n+(r.PARAM1||0),0);if(!unlocked)return null;const candidates=rows('DUNGEON_ELEMENTAL_SKILL').filter(r=>r.CHARACTER_ID===cid&&r.CANTO<=q.canto&&r.SKILL_LEVEL<=unlocked).sort((a,b)=>b.CANTO-a.CANTO||b.SKILL_LEVEL-a.SKILL_LEVEL);const row=candidates[0];if(!row)return null;const text=description(row.ABIL_LOCAL_DESC,row.ABIL_LOCAL_DESC_PARAM,q.canto,row.SKILL_LEVEL),deltas=[];const aliases=[['공격력','atk'],['치명타 확률','crit'],['치명타 피해','critDmg'],['관통률','penetration'],['기본 공격 피해','basicDamage'],['특수 스킬 피해','specialDamage'],['궁극 스킬 피해','ultimateDamage'],['불 속성 피해','fire'],['얼음 속성 피해','ice'],['바람 속성 피해','wind'],['번개 속성 피해','lightning'],['땅 속성 피해','earth']];for(const [label,key] of aliases){const rx=new RegExp(label+'(?:가|이|은|는)?\\s*([\\d.]+)%\\s*증가','g');for(const m of text.matchAll(rx))deltas.push({key,value:Number(m[1])});}const reduced=text.match(/받는 피해가?\s*([\d.]+)%\s*감소/);if(reduced)deltas.push({key:'damageReduction',value:Number(reduced[1])});let targetElement=0;for(const [label,id] of [['물리',1],['불',2],['얼음',3],['번개',4],['바람',5],['땅',6]])if(text.replace(/편성된 [^,.]+명 이상[^,.]*[,.]?/g,'').includes(label+' 속성 팀원'))targetElement=id;const team=/모든 팀원|속성 팀원|교체된 팀원/.test(text);const count=text.match(/편성된 (불|얼음|번개|바람|땅) 속성 팀원이 (\d+)명 이상/);return {gid:row.ABIL_GROUP_ID[0],title:loc(row.ABIL_LOCAL_TITLE)||'성소 해금 스킬',text,deltas,conversions:[],maxStack:Number(text.match(/최대\s*(\d+)중첩/)?.[1])||1,team,targetElement,conditional:true,unsupported:false,nonStat:!deltas.length,conditionCount:count?{element:({불:2,얼음:3,번개:4,바람:5,땅:6})[count[1]],count:Number(count[2])}:null,level:row.SKILL_LEVEL,remainder:[]};}
   function artifactEffects(aid,ov,q){
    const root=compile(ov.OPTION_VALUE,q.canto,q.skillLevel),found=[],seen=new Set();
+   if(aid===1100054){
+    const node=(offset,label,keys)=>{
+     const gid=ov.OPTION_VALUE+offset;
+     const deltas=parameters(gid).map(p=>({key:keys[p.ABILITY_TYPE===1105?0:p.PARAM_1],value:(p.ABILITY_TYPE===1105?p.PARAM_1:p.PARAM_2)/100}));
+     return {...root,gid,label:'겨울나기 · '+label,title:label,conditional:true,team:false,unsupported:false,maxStack:1,deltas,conversions:[],text:deltas.map(d=>names[d.key]+' +'+d.value+'%').join(' / ')};
+    };
+    return [node(1,'무력화 피해 증가 획득',{0:'atk',9:'retreatSkillDamage'}),node(2,'적 무력화 저항 감소 부여',{3:'tagDamage'})];
+   }
    if(aid===1100053){
     const teamGid=ov.OPTION_VALUE+2,selfGid=ov.OPTION_VALUE+3,teamPars=parameters(teamGid,q.canto,q.skillLevel),selfPars=parameters(selfGid,q.canto,q.skillLevel);
     const attack=teamPars.find(p=>p.ABILITY_TYPE===1105),conversions=teamPars.filter(p=>p.ABILITY_TYPE===10048).map(p=>({from:fields[p.PARAM_1],to:fields[p.PARAM_3],ratio:p.PARAM_2/10000,cap:p.PARAM_4/100,sourceCap:100}));
@@ -124,8 +132,8 @@
    party.slots.forEach((s,i)=>{const c=character(s.character),q=detail.slots[i];if(!c)return;
     const push=(gid,key,label,forced={})=>{const e=compile(gid,q.canto,q.skillLevel);let targetElement=0;for(const [name,n] of [['물리',1],['불',2],['얼음',3],['번개',4],['바람',5],['땅',6]])if(new RegExp(name+'\\s*속성(?:인|의)?\\s*(?:캐릭터|팀원)').test(e.text))targetElement=n;if(/같은 속성/.test(e.text))targetElement=c.ELEMENTAL_TYPE;out.push({...e,owner:i,key:i+':'+key,label,targetElement,...forced});};
     const sets={};for(const id of Object.values(s.equipment)){const group=data.maps.equipmentSets?.[id];if(group)sets[group]=(sets[group]||0)+1;}for(const [group,count] of Object.entries(sets))for(const r of rows('EQUIP_SET'))if(r.SET_OPTION_GROUP===Number(group)&&r.SET_COUNT<=count)push(r.ITEM_ABILITY_GROUP,'set-'+r.ITEM_ABILITY_GROUP,'장비 '+r.SET_COUNT+'세트');
-    let a=T.ITEM_CUBE[data.maps.artifacts[s.artifact]],ov=a&&rows('CUBE_OVERLAP').find(r=>r.CUBE_ID===Number(data.maps.artifacts[s.artifact])&&r.OVERLAP_LEVEL===q.overlap);if(ov){push(ov.OPTION_VALUE,'artifact','아티팩트');for(const n of [3,5])if(q.overlap>=n&&ov['FUSION_VALUE_'+n])push(ov['FUSION_VALUE_'+n],'artifact-fusion-'+n,'아티팩트 결합 '+n+'단계',[1100047,1100052,1100053].includes(Number(data.maps.artifacts[s.artifact]))?{ownerRole:Number(data.maps.artifacts[s.artifact])===1100053?4:Number(data.maps.artifacts[s.artifact])===1100052?2:Number(data.maps.artifacts[s.artifact])===1100053?4:1}:{});}
-    if(ov){out=out.filter(e=>e.key!==i+':artifact');for(const e of artifactEffects(Number(data.maps.artifacts[s.artifact]),ov,q))out.push({...e,ownerRole:Number(data.maps.artifacts[s.artifact])===1100053?4:Number(data.maps.artifacts[s.artifact])===1100052?2:Number(data.maps.artifacts[s.artifact])===1100047?1:0,owner:i,key:i+':artifact-node-'+e.gid});}
+    let aid=Number(data.maps.artifacts[s.artifact]),a=T.ITEM_CUBE[aid],ov=a&&rows('CUBE_OVERLAP').find(r=>r.CUBE_ID===Number(data.maps.artifacts[s.artifact])&&r.OVERLAP_LEVEL===q.overlap);if(ov){push(ov.OPTION_VALUE,'artifact','아티팩트');for(const n of [3,5])if(q.overlap>=n&&ov['FUSION_VALUE_'+n])push(ov['FUSION_VALUE_'+n],'artifact-fusion-'+n,'아티팩트 결합 '+n+'단계',[1100047,1100052,1100053,1100054].includes(Number(data.maps.artifacts[s.artifact]))?{ownerRole:aid===1100054?3:Number(data.maps.artifacts[s.artifact])===1100053?4:Number(data.maps.artifacts[s.artifact])===1100052?2:Number(data.maps.artifacts[s.artifact])===1100053?4:1}:{});}
+    if(ov){out=out.filter(e=>e.key!==i+':artifact');for(const e of artifactEffects(Number(data.maps.artifacts[s.artifact]),ov,q))out.push({...e,ownerRole:aid===1100054?3:Number(data.maps.artifacts[s.artifact])===1100053?4:Number(data.maps.artifacts[s.artifact])===1100052?2:Number(data.maps.artifacts[s.artifact])===1100047?1:0,owner:i,key:i+':artifact-node-'+e.gid});}
     for(const rk of ['ring1','ring2','ring3']){let r=card(s.ringMonsters[rk],'monsters',q.ring[rk].grade);if(r)push(r.ABILITY_VALUE,rk,rk.replace('ring','몬스터링 '));}
     let legend=card(s.legendMonster,'legends',q.legend.grade);if(legend)for(const f of ['ABILITY_VALUE','ABILITY_LEGEND_01','ABILITY_LEGEND_02'])if(legend[f])push(legend[f],'legend-'+f,'전설 몬스터링');
     // Verified activation/target rules for the example party. Enhanced versions replace their base versions.
@@ -166,6 +174,27 @@
     if(cid===103401){
      verified.push([103409,'보니 · 고유 특성 / 악기 변경 후 5초 치확',{conditional:true}]);
      if(q.canto>=2)verified.push([103429,'보니 · 돌파 2 / 호른 연주 중 팀 치피 (5초)',{conditional:true,team:true}]);
+    }
+    if(cid===104401){
+     const n=q.canto,level=12+(rows('CHARACTER_CANTO').find(r=>r.CHARACTER_ID===cid&&r.CANTO_LEVEL===n)?.SKLEVEL_ADD||0);
+     const add=(gid,label,team=false,conditional=true,extra={})=>{
+      const e=compile(gid,n,level);
+      verified.push([gid,'데이지: 블루밍 윈터 · '+label,{...e,team,conditional,maxStack:1,unsupported:false,targetElement:0,...extra}]);
+     };
+     const bonus=(gid,label,key,value,conditional=false)=>add(gid,label,false,conditional,{title:label,text:names[key]+' '+value+'%',deltas:[{key,value}],conversions:[]});
+     add(n>=1?104413:104410,'특수 스킬 / 지원 피해',true);
+     add(n>=4?104415:104403,'교체 스킬 / 무력화 피해');
+     add(104408,'교체 또는 기본 공격 4단 적중');
+     const snow=n>=6?104421:104420;
+     bonus(snow,'눈 내리는 날 생성','daisyAll',parameters(snow)[0].PARAM_2/100,true);
+     if(n>=6)add(104431,'고유 특성 / 팀 전환',true,false);
+     else for(const gid of [104401,104402])add(gid,'고유 특성 / 자신 전환',false,false);
+     if(n>=1)bonus(1044011,'1돌 특수 스킬','daisySpecial',50);
+     if(n>=2){bonus(1044012,'2돌 퇴각 스킬','daisyRetreat',200);bonus(104423,'2돌 눈사람','daisySnowman',50);}
+     if(n>=3)bonus(10607,'3돌 특수 스킬','daisyCooldown',parameters(10607)[0].PARAM_1/100);
+     if(n>=4){add(104422,'왕솔방울');bonus(1044014,'4돌 기본 공격','daisyBasic',50);}
+     if(n>=5)bonus(10601,'5돌 기본 공격','basicDamage',parameters(10601)[0].PARAM_2/100);
+     if(n>=6)bonus(1044016,'6돌 눈 내리는 날','daisySnow',100);
     }
     if(cid===104301){
      const levelBonus=rows('CHARACTER_CANTO').find(r=>r.CHARACTER_ID===cid&&r.CANTO_LEVEL===q.canto)?.SKLEVEL_ADD||0;
@@ -251,7 +280,7 @@
     if(verified.length)for(const [gid,label,rules] of verified)push(gid,'skill-'+gid,label,rules);
     const skillRoots=rows('CHARACTER_SKILL_LEVEL').filter(r=>{const sk=T.CHARACTER_SKILL[r.SKILL_ID];return sk&&sk.SKILL_SET_ID===c.SKILL_SET_ID&&[1,2,3,4,7].includes(sk.SKILL_TYPE)&&sk.CANTO_LEVEL<=q.canto&&r.SKILL_LEVEL===q.skillLevel;}).flatMap(r=>r.ACTION_ABILITY_GROUP_ID||[]);
     const excluded=new Set([...replacements,...verified.map(v=>v[0]),...(cid===101401?[101406,101435,101416,101418,101432,101433,101436,101437]:[]),...(cid===104001?[104003,104006,104007,104008,104009]:[]),...(cid===101901?[101929,101928,101938,101952,101954]:[])]);
-    for(const e of [104201,104301].includes(cid)?[]:linkedEffects(skillRoots,q.canto,q.skillLevel))if(!excluded.has(e.gid)&&!out.some(x=>x.owner===i&&x.gid===e.gid))out.push({...e,owner:i,key:i+':linked-'+e.gid,label:'패시브·교체·전투 스킬',conditional:true});
+    for(const e of [104201,104301,104401].includes(cid)?[]:linkedEffects(skillRoots,q.canto,q.skillLevel))if(!excluded.has(e.gid)&&!out.some(x=>x.owner===i&&x.gid===e.gid))out.push({...e,owner:i,key:i+':linked-'+e.gid,label:'패시브·교체·전투 스킬',conditional:true});
     const sanctuary=sanctuaryEffect(cid,q);if(sanctuary)out.push({...sanctuary,owner:i,key:i+':sanctuary-'+sanctuary.gid,label:'성소 해금 '+sanctuary.level+'레벨'});
     for(const [id,r] of Object.entries(T.CHARACTER_CANTO))if(r.CHARACTER_ID===cid&&r.CANTO_LEVEL<=q.canto)for(const g of r.ABILITY_GROUP_ADD||[])if(g&&!verified.some(v=>v[0]===g)&&!out.some(e=>e.owner===i&&e.gid===g))push(g,'canto-'+r.CANTO_LEVEL+'-'+g,'돌파 '+r.CANTO_LEVEL,{conditional:true});
    });return out;
@@ -264,6 +293,13 @@
    const notes=[];
    party.slots.forEach((slot,owner)=>{if(!character(slot.character))return;const q=detail.slots[owner];
     const refs=[...(data.enemyReferences?.[slot.character]||[])];if(slot.character==='char_game_104201')for(const gid of [q.canto>=6?104216:104206,q.canto>=4?104229:104204])if(!refs.some(r=>r.gid===gid))refs.push({gid,minCanto:0,origins:['MAD skill/canto source']});
+    if(slot.character==='char_game_104401'){
+     const level=12+(q.canto>=5?4:q.canto>=3?2:0);
+     for(const gid of [10018,q.canto>=2?104414:104404,...(q.canto>=6?[104427]:[])]){
+      const e=compile(gid,q.canto,level);
+      notes.push({owner,gid,title:e.title,text:e.text,origins:[gid===104427?'6돌 눈 내리는 날':gid===10018?'궁극·퇴각 스킬':'퇴각 스킬'],kind:'enemy',...stackInfo(gid,q.canto,level)});
+     }
+    }
     if(slot.character==='char_game_104301')for(const gid of [q.canto>=4?104325:104314,q.canto>=4?104336:104335,10015])if(!refs.some(r=>r.gid===gid))refs.push({gid,minCanto:0,origins:['Roo skill/canto source; mutually exclusive weakness branches']});
     // Include enemy nodes already reached from the selected equipment/skill graph too.
     for(const e of effectList({slots:[slot]}, {slots:[q]}))if(data.effectRules?.[e.gid]?.BUFF===2&&!refs.some(r=>r.gid===e.gid))refs.push({gid:e.gid,minCanto:0,origins:[e.label]});
