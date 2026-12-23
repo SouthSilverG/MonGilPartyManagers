@@ -584,3 +584,10 @@ ARTIFACTS.push({id:"artifact_1100053",name:"글리치 블레이드",image:"asset
 
 CHARACTERS.push({id:"char_game_104401",name:"데이지: 블루밍 윈터",image:"assets/characters/daisyholiday.webp"});
 ARTIFACTS.push({id:"artifact_1100054",name:"겨울나기",image:"assets/artifacts/ArtifactDaisyHoliday.png"});
+
+ARTIFACTS.push({"id":"artifact_1100056","name":"작열하는 선봉","image":"assets/extracted/ArtifactBrawler5B.png"});
+ARTIFACTS.push({"id":"artifact_1100057","name":"성벽 분쇄자","image":"assets/extracted/ArtifactDestroyer5B.png"});
+ARTIFACTS.push({"id":"artifact_1100058","name":"숨결을 끊는 비수","image":"assets/extracted/ArtifactSlayer5B.png"});
+ARTIFACTS.push({"id":"artifact_1100059","name":"동트는 샛별","image":"assets/extracted/ArtifactSupport5B.png"});
+MONSTERS.push({"id":"monster_game_1202055","name":"홀리 빅 브로","image":"assets/extracted/MonsterlingGoblinChiefHoliday.png"});
+MONSTERS.push({"id":"monster_game_1202065","name":"홀리 몰리","image":"assets/extracted/MonsterlingMoleyHoliday.png"});
