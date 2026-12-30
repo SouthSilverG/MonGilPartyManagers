@@ -43,7 +43,7 @@
   const coreKeys=['atk','crit','critDmg','penetration',E.elements[r.element],'suppress','groggy','weakness','boss','support','brawl'];
   const core=[['최종 공격력',r.atk,false],...coreKeys.map(key=>[key==='atk'?'공격력 증가':E.names[key]||'주속성 피해',values[key],true,key])];
   if(r.allOut){
-    core.splice(1,0,['편성·성격 주는 피해',values.aoDamage,true],['전 속성 피해 합산',values.aoElement,true],['제압 피해 합계 (추정)',values.aoTotalSuppress,true],['총력전 제압 추가',values.aoSuppress,true]);
+    core.splice(1,0,['편성·성격 주는 피해',values.aoDamage,true],['전 속성 피해 합산',values.aoElement,true],['제압 피해 합계 (추정)',values.aoTotalSuppress,true],['결속의 전장 제압 추가',values.aoSuppress,true]);
     if(calc.resistance)core.push(['적 속성 저항 감소 (최대 추정)',calc.resistance,true]);
     if(i>=4)core.push(['스트라이커 대기시간 감소',values.aoCooldown||0,true]);
     const base=core.find(x=>x[3]==='suppress');if(base)base[0]='기본 제압 피해';

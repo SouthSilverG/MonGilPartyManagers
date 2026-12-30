@@ -1067,6 +1067,12 @@ document.getElementById("btnSavePng").addEventListener("click", async () => {
           ? `상세 스탯 에디터_${stamp}.png`
           : `몬길스타다이브_파티_${stamp}.png`;
 
+        try {
+          if(await saveBattlePair(exportPayload,blob,filename,isMobile)) return;
+        } catch(err) {
+          console.error(err);
+          alert('요약 PNG 생성에 실패해 상세본만 저장합니다.');
+        }
         if(isMobile){showPngPreview(URL.createObjectURL(blob),filename,blob);return;}
 
         const downloadViaAnchor = (showFallbackPreview) => {
