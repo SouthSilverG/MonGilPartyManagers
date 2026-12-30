@@ -128,12 +128,15 @@
    for(const [elm,v] of Object.entries(raw.sanctuaryLevels||{}))if(elements[elm])d.sanctuaryLevels[elm]=num(v,0,50,0);
    for(const f of ['foodMain','foodSide'])if(typeof raw[f]==='string'&&T.ITEM_LIST[raw[f]]?.ITEM_TYPE===41)d[f]=raw[f];
    if(d.foodMain===d.foodSide)d.foodSide=null;
+   if(raw.slots?.length===9)d.slots=Array.from({length:9},emptySlot);
    d.slots=d.slots.map((s,i)=>{let r=raw.slots?.[i];if(!r||typeof r!=='object')return s;for(const [f,min,max] of [['level',1,60],['levelGrade',0,6],['canto',0,6],['artifactLevel',1,60],['artifactGrade',0,5],['overlap',1,5],['skillLevel',1,16],['sanctuary',0,50]])s[f]=num(r[f],min,max,s[f]);
     for(const k of ['ring1','ring2','ring3','legend']){let q=k==='legend'?r.legend:r.ring?.[k],z=k==='legend'?s.legend:s.ring[k];if(q){for(const [f,min,max] of [['grade',1,5],['level',1,60],['levelGrade',0,4]])z[f]=num(q[f],min,max,z[f]);z.grade=5;z.level=60;z.slot=['A','B','C'].includes(q.slot)?q.slot:'A';z.values=Array.from({length:4},(_,j)=>num(q.values?.[j],0,10000,0));if(k==='legend'){z.types=uniqueTypes(q.types);z.monsterId=typeof q.monsterId==='string'?q.monsterId:null;}}}
     for(const [k,q] of Object.entries(r.equipment||{}))if(['hat','top','gloves','shoes'].includes(k)&&q&&typeof q==='object')s.equipment[k]={atk:num(raw.version>=2?q.atk:0,0,100000,0),crit:num(q.crit,0,10000,0),critDmg:num(q.critDmg,0,10000,0),mainType:fields[Number(q.mainType)]?Number(q.mainType):1,mainValue:num(q.mainValue,0,100000,0)};
     for(const [k,q] of Object.entries(r.effects||{}))if(/^[-\w:]+$/.test(k)&&q&&typeof q==='object')s.effects[k]={on:q.on===true,stacks:num(q.stacks,1,100,1),scope:q.scope==='team'?'team':'self'};s.level=60;s.levelGrade=4;s.artifactLevel=60;s.artifactGrade=4;return s;});return d;
   }
   function shared(party,raw){const d=sanitize(raw);
+   while(d.slots.length<party.slots.length)d.slots.push(emptySlot());
+   d.slots.length=party.slots.length;
    party.slots.forEach((s,i)=>{const id=s.legendMonster,q=d.slots[i].legend;if(id&&!Object.hasOwn(d.legendOptions,id)){const candidates=party.slots.map((other,j)=>({other,q:d.slots[j].legend})).filter(x=>x.other.legendMonster===id&&(!x.q.monsterId||x.q.monsterId===id));const chosen=candidates.find(x=>x.q.types.some(Boolean));d.legendOptions[id]=chosen?[...chosen.q.types]:[null,null,null,null];}if(id){q.types=[...d.legendOptions[id]];q.monsterId=id;}else{q.types=[null,null,null,null];q.monsterId=null;}
     const elm=character(s.character)?.ELEMENTAL_TYPE;if(elm&&!Object.hasOwn(d.sanctuaryLevels,elm))d.sanctuaryLevels[elm]=Math.max(...party.slots.map((x,j)=>character(x.character)?.ELEMENTAL_TYPE===elm?d.slots[j].sanctuary:0));
    });party.slots.forEach((s,i)=>{const elm=character(s.character)?.ELEMENTAL_TYPE;if(elm)d.slots[i].sanctuary=d.sanctuaryLevels[elm];});return d;
@@ -217,7 +220,7 @@
     if(cid===104301){
      const levelBonus=rows('CHARACTER_CANTO').find(r=>r.CHARACTER_ID===cid&&r.CANTO_LEVEL===q.canto)?.SKLEVEL_ADD||0;
      const rooSkillLevel=Math.min(16,12+levelBonus);
-     const roleCondition=party.slots.filter(slot=>{const ch=character(slot.character);return ch&&ch.STATUS_TYPE!==4;}).length>=2;
+     const roleCondition=party.slots.slice(0,4).filter(slot=>{const ch=character(slot.character);return ch&&ch.STATUS_TYPE!==4;}).length>=2;
      const skillKeys={0:'basicDamage',1:'specialDamage',2:'ultimateDamage',5:'rooDodgeDamage',8:'rooPlungeDamage'};
      const skillDeltas=gid=>parameters(gid,q.canto,rooSkillLevel).filter(p=>p.ABILITY_TYPE===1157&&skillKeys[p.PARAM_1]).map(p=>({key:skillKeys[p.PARAM_1],value:p.PARAM_2/100}));
      const val=(gid,type,param='PARAM_1')=>parameters(gid,q.canto,rooSkillLevel).find(p=>p.ABILITY_TYPE===type)?.[param]/100||0;
@@ -332,9 +335,43 @@
   }
   function equipmentPrimary(part,id){const item=data.equipmentById?.[id];return item?(item.part===part?item:null):data.equipmentMax?.[part]||null;}
   function calculate(party,raw){const detail=shared(party,raw),effects=effectList(party,detail);let logs=[],missing=[];
+   const battle=party.slots.length===9 ? party.allOutBattle||{} : null;
+   const seasonMap=!battle?{}:typeof ALL_SEASON!=='undefined'?ALL_SEASON:typeof require==='function'?require('../allout-roles.js'):{};
+   const traits=id=>seasonMap[id]||[];
+   const strikerCount=party.slots.slice(4).filter(s=>character(s.character)).length;
+   const present=i=>i<4||battle?.mode==='max'||battle?.mode==='burst'||
+     (battle?.mode==='call'&&battle.calls?.slice(0,2).includes(party.slots[i].character));
+   function permitted(e){
+     if(!battle||e.owner<4||battle.mode==='max'||!e.conditional)return true;
+     if(!present(e.owner))return false;
+     // Strikers use their swap skill. Other trigger types require separate evidence.
+     return /교체 스킬|교체 시|교체 또는|왕솔방울/.test(e.label)||
+       (!/패시브·교체·전투/.test(e.label)&&/교체 스킬 (사용|적중)|교체로 등장/.test(e.text||''));
+   }
+   function recipients(e,team){
+     if(!team)return [e.owner];
+     if(!battle)return result.map((_,i)=>i);
+     if(!present(e.owner)&&!(battle.passive&&!e.conditional))return [e.owner];
+     return result.map((_,i)=>i).filter(i=>present(i)||i===e.owner);
+   }
+
+
    const result=party.slots.map((s,i)=>{const c=character(s.character),q=detail.slots[i],v={atkFlat:0,defFlat:0,hpFlat:0,atk:0,def:0,hp:0,crit:T.CHARACTER_CONFIG.BASE_CRITICAL_RATE.VALUE/100,critDmg:T.CHARACTER_CONFIG.BASE_CRITICAL_DMG_RATE.VALUE/100,weakness:T.CHARACTER_CONFIG.BASE_WEAKNESS_ATK.VALUE/100,support:0,ultimateGauge:T.CHARACTER_CONFIG.GET_ULTIMATE_GAUGE_RATE.VALUE/100};
     if(!c)return {selected:false,values:v,element:null,logs:[],warnings:[]};let warnings=[];
     const add=(key,value,label)=>{v[key]=(v[key]||0)+value;logs.push({slot:i,key,value,label});};
+    if(battle){
+      const tags=traits(s.character);
+      add('aoDamage',10*strikerCount,'스트라이커 편성');
+      add('aoSuppress',40*strikerCount,'스트라이커 편성');
+      if(i<4&&tags.includes(1)){
+        add('groggy',20,'순수함 · 팀원');
+        add('aoSuppress',30,'순수함 · 팀원');
+      }
+      if(i>=4&&tags.includes(16)){
+        add('aoDamage',50,'기상천외 · 스트라이커');
+        add('aoCooldown',30,'기상천외 · 스트라이커');
+      }
+    }
     let base=by('CHARACTER_STATUS','STATUS_GROUP_ID',c.STATUS_GROUP_ID).filter(r=>r.LEVEL===q.level).sort((a,b)=>Math.abs(a.LEVEL_GRADE-q.levelGrade)-Math.abs(b.LEVEL_GRADE-q.levelGrade))[0];if(base){add('atkFlat',base.ATK,'캐릭터 기본');add('defFlat',base.DEF,'캐릭터 기본');add('hpFlat',base.HP,'캐릭터 기본');for(const [col,key] of [['BRAWLER','brawlerFlat'],['DESTROYER','destroyerFlat'],['SLAYER','slayerFlat'],['SUPPORTER','supporterFlat']])if(base[col])add(key,base[col],'캐릭터 기본 역할');}else warnings.push('선택한 캐릭터의 기본 스탯 없음');
     const addStats=(r,label)=>{const map={ATK:'atkFlat',DEF:'defFlat',HP:'hpFlat',CRITICAL_RATE:'crit',CRITICAL_DAMAGE:'critDmg',ATK_RATE:'atk',DEF_RATE:'def',FIRE_ATK:'fire',ICE_ATK:'ice',WIND_ATK:'wind',EARTH_ATK:'earth',LIGHTNING_ATK:'lightning'};for(const [f,key] of Object.entries(map))if(r?.[f])add(key,r[f]/(key.endsWith('Flat')?1:100),label);};
     for(const rk of ['ring1','ring2','ring3','legend']){const z=rk==='legend'?q.legend:q.ring[rk],id=rk==='legend'?s.legendMonster:s.ringMonsters[rk],r=card(id,rk==='legend'?'legends':'monsters',z.grade);if(!r){if(id)warnings.push('몬스터링 원본 미연결: '+id);continue;}
@@ -346,16 +383,31 @@
     return {selected:true,values:v,element:c.ELEMENTAL_TYPE,warnings,logs:[]};
    });
    let conversions=[];
-   for(const e of effects){let settings=detail.slots[e.owner].effects[e.key],active=detail.autoEffects?!e.unsupported:(settings?settings.on:!e.conditional&&!e.scopeUnverified);e.applied=false;e.appliedTo=[];if(e.ownerRole&&character(party.slots[e.owner].character)?.STATUS_TYPE!==e.ownerRole)active=false;e.appliedStacks=detail.autoEffects?e.maxStack:Math.min(e.maxStack,settings?.stacks||1);if(e.conditionCount&&party.slots.filter(s=>character(s.character)?.ELEMENTAL_TYPE===e.conditionCount.element).length<e.conditionCount.count)active=false;if(data.effectRules?.[e.gid]?.BUFF===2){e.enemy=true;continue;}if(!active)continue;if(detail.autoEffects&&e.exclusiveGroup&&effects.some(other=>other!==e&&other.exclusiveGroup===e.exclusiveGroup&&((other.deltas.find(d=>d.key==='atk')?.value||0)>(e.deltas.find(d=>d.key==='atk')?.value||0)||((other.deltas.find(d=>d.key==='atk')?.value||0)===(e.deltas.find(d=>d.key==='atk')?.value||0)&&other.owner<e.owner))))continue;if(!detail.autoEffects&&e.scopeUnverified&&!settings?.scope){missing.push(e.label+' 적용 대상 미확인');continue;}const team=e.team||(!detail.autoEffects&&settings?.scope==='team');const targets=(team?[0,1,2]:[e.owner]).filter(i=>result[i].selected&&(!e.excludeOwner||i!==e.owner)&&(!e.targetElement||e.targetElement===result[i].element)&&(!e.excludeElement||e.excludeElement!==result[i].element)&&(!e.targetRange||character(party.slots[i].character)?.RANGE_TYPE===e.targetRange));e.appliedTo=targets;e.applied=targets.length>0;
-    for(const i of targets){if(!result[i].selected||(e.targetElement&&e.targetElement!==result[i].element))continue;let stacks=e.appliedStacks;for(const d of e.deltas){if(d.minStacks&&stacks<d.minStacks)continue;const ds=detail.autoEffects?(d.stacks||stacks):Math.min(d.stacks||stacks,stacks);result[i].values[d.key]=(result[i].values[d.key]||0)+d.value*ds;logs.push({slot:i,key:d.key,value:d.value*ds,label:e.label});}for(const conv of e.conversions)conversions.push({slot:i,...conv,owner:conv.sourceTarget?i:e.owner,label:e.label});if(e.unsupported)result[i].warnings.push('계산 미지원: '+e.title);}
+   for(const e of effects){let settings=detail.slots[e.owner].effects[e.key],active=detail.autoEffects?!e.unsupported:(settings?settings.on:!e.conditional&&!e.scopeUnverified);e.applied=false;e.appliedTo=[];if(e.ownerRole&&character(party.slots[e.owner].character)?.STATUS_TYPE!==e.ownerRole)active=false;e.appliedStacks=detail.autoEffects?e.maxStack:Math.min(e.maxStack,settings?.stacks||1);if(!permitted(e)){active=false;e.aoInactive=true}if(e.conditionCount&&party.slots.slice(0,4).filter(s=>battle?character(s.character):character(s.character)?.ELEMENTAL_TYPE===e.conditionCount.element).length<e.conditionCount.count)active=false;if(data.effectRules?.[e.gid]?.BUFF===2){e.enemy=true;continue;}if(!active)continue;if(detail.autoEffects&&e.exclusiveGroup&&effects.some(other=>other!==e&&permitted(other)&&(!battle||present(other.owner)&&present(e.owner))&&other.exclusiveGroup===e.exclusiveGroup&&((other.deltas.find(d=>d.key==='atk')?.value||0)>(e.deltas.find(d=>d.key==='atk')?.value||0)||((other.deltas.find(d=>d.key==='atk')?.value||0)===(e.deltas.find(d=>d.key==='atk')?.value||0)&&other.owner<e.owner))))continue;if(!detail.autoEffects&&e.scopeUnverified&&!settings?.scope){missing.push(e.label+' 적용 대상 미확인');continue;}const team=e.team||(!detail.autoEffects&&settings?.scope==='team');const targets=recipients(e,team).filter(i=>result[i].selected&&(!e.excludeOwner||i!==e.owner)&&(battle||!e.targetElement||e.targetElement===result[i].element)&&(!e.excludeElement||e.excludeElement!==result[i].element)&&(!e.targetRange||character(party.slots[i].character)?.RANGE_TYPE===e.targetRange));e.appliedTo=targets;e.applied=targets.length>0;
+    for(const i of targets){if(!result[i].selected||(!battle&&e.targetElement&&e.targetElement!==result[i].element))continue;let stacks=e.appliedStacks;for(const d of e.deltas){if(d.minStacks&&stacks<d.minStacks)continue;const ds=detail.autoEffects?(d.stacks||stacks):Math.min(d.stacks||stacks,stacks);result[i].values[d.key]=(result[i].values[d.key]||0)+d.value*ds;logs.push({slot:i,key:d.key,value:d.value*ds,label:e.label});}for(const conv of e.conversions)conversions.push({slot:i,...conv,owner:conv.sourceTarget?i:e.owner,label:e.label});if(e.unsupported)result[i].warnings.push('계산 미지원: '+e.title);}
    }
    // User-provided level weights: only the character's own role converts to damage.
    party.slots.forEach((s,i)=>{const c=character(s.character),conversion=c&&roleConversions[c.STATUS_TYPE],weight=positionWeights[detail.slots[i].level];if(result[i].selected&&conversion&&Number.isFinite(weight))conversions.push({slot:i,owner:i,...conversion,ratio:weight/10000,truncatePercent:true,cap:0,label:'역할 능력치 · '+detail.slots[i].level+'레벨 환산'});});
    // Resolve dependencies once: role conversion precedes buffs derived from its result.
    const pending=[...conversions],ordered=[];while(pending.length){const idx=pending.findIndex(c=>!pending.some(other=>other!==c&&other.slot===c.owner&&other.to===c.from));if(idx<0){missing.push('순환 스탯 전환: '+pending.map(c=>c.label).join(', '));break;}ordered.push(pending.splice(idx,1)[0]);}
    for(const c of ordered){const source=result[c.owner].values;let amount=source[c.from]||0;if(c.sourceCap)amount=Math.min(c.sourceCap,amount);if(c.from.endsWith('Flat'))amount*=1+(source[c.from.slice(0,-4)]||0)/100;let bonus=Math.min(Math.max(0,Math.max(0,amount-(c.offset||0))*c.ratio),c.cap>0?c.cap:Infinity);if(c.truncatePercent&&!c.to.endsWith('Flat'))bonus=Math.floor((bonus+1e-9)*100)/100;result[c.slot].values[c.to]=(result[c.slot].values[c.to]||0)+bonus;logs.push({slot:c.slot,key:c.to,value:bonus,label:c.label+' · 전환'});}
-   for(let i=0;i<3;i++){let r=result[i],v=r.values;r.atk=Math.floor(v.atkFlat*(1+v.atk/100));r.def=Math.floor(v.defFlat*(1+v.def/100));r.hp=Math.floor(v.hpFlat*(1+v.hp/100));r.roleSpecialization=Object.entries(party.slots[i].equipment||{}).reduce((sum,[part,id])=>{const primary=equipmentPrimary(part,id);return sum+(primary?.type===5?primary.value:0);},0);r.rawValues={...v};r.caps={};r.excess={};for(const [key,config] of Object.entries({crit:'MAX_CRITICAL_RATE',critDmg:'MAX_CRITICAL_DMG_RATE',suppress:'MAX_FORCE',groggy:'MAX_STAGGER',brawl:'MAX_TUSSLE',support:'MAX_SUPPORT_DMG',weakness:'MAX_WEAKNESS_ATK',damageReduction:'MAX_DMG_REDUCTION',cooldown:'MAX_SKILL_COOLDOWN'})){const cap=T.CHARACTER_CONFIG[config]?.VALUE/100;if(Number.isFinite(cap)){r.caps[key]=cap;r.excess[key]=Math.max(0,(v[key]||0)-cap);v[key]=Math.min(cap,v[key]||0);}}r.logs=logs.filter(l=>l.slot===i);}
-   return {slots:result,effects,missing,detail,enemyNotes:enemyNotes(party,detail),stackingWarnings:stackingWarnings(effects)};
+   for(let i=0;i<result.length;i++){let r=result[i],v=r.values;r.atk=Math.floor(v.atkFlat*(1+v.atk/100));r.def=Math.floor(v.defFlat*(1+v.def/100));r.hp=Math.floor(v.hpFlat*(1+v.hp/100));r.roleSpecialization=Object.entries(party.slots[i].equipment||{}).reduce((sum,[part,id])=>{const primary=equipmentPrimary(part,id);return sum+(primary?.type===5?primary.value:0);},0);r.rawValues={...v};r.caps={};r.excess={};for(const [key,config] of Object.entries({crit:'MAX_CRITICAL_RATE',critDmg:'MAX_CRITICAL_DMG_RATE',suppress:'MAX_FORCE',groggy:'MAX_STAGGER',brawl:'MAX_TUSSLE',support:'MAX_SUPPORT_DMG',weakness:'MAX_WEAKNESS_ATK',damageReduction:'MAX_DMG_REDUCTION',cooldown:'MAX_SKILL_COOLDOWN'})){const cap=T.CHARACTER_CONFIG[config]?.VALUE/100;if(Number.isFinite(cap)){r.caps[key]=cap;r.excess[key]=Math.max(0,(v[key]||0)-cap);v[key]=Math.min(cap,v[key]||0);}}if(battle&&r.selected){
+      v.aoElement=Object.values(elements).reduce((sum,k)=>sum+(v[k]||0),0);
+      v.aoTotalSuppress=(v.suppress||0)+(v.aoSuppress||0);
+      r.allOut=true;
+    }
+    r.logs=logs.filter(l=>l.slot===i);}
+   const notes=enemyNotes(party,detail).filter(n=>!battle||n.owner<4||battle.mode==="max"||present(n.owner)&&n.origins?.some(t=>/교체/.test(t)));
+   const reductions=new Map();
+   if(battle)for(const n of notes){
+     const m=/(?:불|얼음|번개|땅|바람|물리) 속성 저항력?이 ([0-9.]+)% 감소/.exec(n.text);
+     if(!m)continue;
+     const amount=Number(m[1])*Math.max(1,Number(n.maxStack)||1);
+     if(Number.isFinite(amount))reductions.set(n.gid,Math.max(amount,reductions.get(n.gid)||0));
+   }
+   const resistance=[...reductions.values()].reduce((a,b)=>a+b,0);
+   return {slots:result,effects,missing,detail,enemyNotes:notes,stackingWarnings:stackingWarnings(effects),...(battle?{resistance}: {})};
+
   }
   return {stackInfo,enemyNotes,T,L,loc,rows,by,compile,description,defaults,sanitize,shared,parameters,linkedEffects,sanctuaryEffect,character,card,optionKey,primeOption,effectList,calculate,equipmentPrimary,artifactEffects,positionWeights,roleConversions,fields,elements,names};
  }

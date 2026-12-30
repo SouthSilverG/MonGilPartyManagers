@@ -94,6 +94,7 @@ const slotsEl = document.getElementById("slots");
 let mobileSlotIndex=0;
 
 function render() {
+  AllOut.draw();
   slotsEl.innerHTML = "";
   const tabs=document.createElement('nav');tabs.className='mobile-party-tabs';tabs.setAttribute('aria-label','캐릭터 슬롯');
   state.slots.forEach((slot,i)=>{const button=document.createElement('button');button.type='button';button.textContent=(i+1)+' · '+(findById(CHARACTERS,slot.character)?.name||'캐릭터 선택');button.setAttribute('aria-pressed',String(i===mobileSlotIndex));button.addEventListener('click',()=>{mobileSlotIndex=i;render();});tabs.appendChild(button);});slotsEl.appendChild(tabs);
@@ -111,7 +112,7 @@ function renderSlot(slot, slotIndex) {
   // 헤더
   const header = document.createElement("div");
   header.className = "slot__header";
-  header.textContent = `${slotIndex + 1}번 슬롯`;
+  header.textContent = AllOut.active ? AllOut.label(slotIndex) : `${slotIndex + 1}번 슬롯`;
   col.appendChild(header);
 
   // 캐릭터 카드
@@ -573,7 +574,7 @@ function handleSlotClick(e) {
   if (action === "character") {
     openModal({
       title: "캐릭터 선택",
-      items: CHARACTERS,
+      items: AllOut.choices(slotIndex),
       onSelect: (id) => {
         slot.character = id;
         closeModal();
@@ -854,6 +855,7 @@ function extractPartyDataFromPng(arrayBuffer) {
 // 지금 파티 상태를 JSON 문자열로 만듭니다(PNG 안에 숨겨 저장할 내용).
 function buildPartyExportPayload() {
   return JSON.stringify({
+    ...AllOut.pack(),
     app: PARTY_PNG_KEYWORD,
     schema: PARTY_PNG_SCHEMA,
     partyTitle: state.partyTitle,
@@ -877,8 +879,9 @@ function applyImportedPartyPayload(jsonText) {
     throw new Error("파티 데이터 형식이 올바르지 않습니다.");
   }
 
-  const newSlots = Array.from({ length: SLOT_COUNT }, createEmptySlot);
-  data.slots.slice(0, SLOT_COUNT).forEach((savedSlot, i) => {
+  const count = AllOut.restore(data);
+  const newSlots = Array.from({ length: count }, createEmptySlot);
+  data.slots.slice(0, count).forEach((savedSlot, i) => {
     if (!savedSlot || typeof savedSlot !== "object") return;
     const fresh = createEmptySlot();
     fresh.character = typeof savedSlot.character === "string" && !EXCLUDED_CHARACTER_IDS.has(savedSlot.character) ? savedSlot.character : null;
@@ -1319,7 +1322,7 @@ document.addEventListener("keydown", (e) => {
 document.getElementById("btnReset").addEventListener("click", () => {
   if (!confirm("현재 설정된 화면을 초기화하시겠습니까?")) return;
   applyImportedPartyPayload(
-    JSON.stringify({ slots: [], partyTitle: "", contentId: null, remarks: "" })
+    JSON.stringify({ ...AllOut.pack(), slots: [], partyTitle: "", contentId: null, remarks: "" })
   );
 });
 
