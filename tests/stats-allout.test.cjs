@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+global.window={};require('../Statcal/stats-data.js');require('../Statcal/effect-metadata.js');
+const E=require('../Statcal/stats-engine.js').make(window.STAT_DATA);
+const ids=['char_mina','char_reina','char_bristol1','char_narae','char_game_104401','char_francis','char_cloud','char_vivian','char_daisy'];
+const party={slots:ids.map(character=>({character,rings:{},ringMonsters:{},equipment:{}}))};
+let d=E.shared(party,E.defaults());d.slots[4].canto=6;
+function calc(mode,calls=[],passive=false){party.allOutBattle={mode,calls,passive};return E.calculate(party,d)}
+const base=calc('base'),call=calc('call',[ids[4]]),burst=calc('burst'),max=calc('max');
+const targets=(r,id)=>r.effects.find(e=>e.gid===id).appliedTo;
+assert.equal(base.slots[0].values.aoDamage,50);
+assert.equal(base.slots[0].values.aoSuppress,200);
+assert.equal(base.slots[2].values.aoSuppress,230);
+assert.equal(base.slots[2].logs.find(x=>x.label.includes('순수함')&&x.key==='groggy').value,20);
+assert.equal(base.slots[4].values.aoDamage,100);
+assert.equal(base.slots[4].values.aoCooldown,30);
+assert.equal(base.slots[7].values.aoDamage,50);
+assert.deepEqual(targets(base,104431),[4]);
+assert.ok(targets(calc('base',[],true),104431).includes(0));
+assert.deepEqual(targets(call,104431),[0,1,2,3,4]);
+assert.equal(targets(burst,104431).length,9);
+assert.equal(targets(burst,104413).length,0);
+assert.equal(targets(max,104413).length,9);
+assert.equal(targets(calc('call',ids.slice(5,8)),104431).length,1);
+assert.ok(call.slots[0].values.aoElement>base.slots[0].values.aoElement);
+for(let n=0;n<=5;n++){
+const r=E.calculate({slots:party.slots.map((s,i)=>i<n+4?s:{...s,character:null})},d);
+assert.equal(r.slots[0].values.aoDamage,n*10);
+assert.equal(r.slots[0].values.aoSuppress,n*40);
+}
+console.log('PASS season');
+const all=E.calculate(party,d);
+assert.ok(all.resistance>=15);
+assert.equal(all.slots[4].values.aoCooldown,30);
+assert.equal(all.slots[4].values.aoSuppress,200);
+const swap=structuredClone(party);
+[swap.slots[1],swap.slots[4]]=[swap.slots[4],swap.slots[1]];
+const winter=E.calculate(swap,d).slots[1];
+assert.equal(winter.values.aoDamage,50);
+assert.equal(winter.values.aoSuppress,230);
+assert.ok(winter.logs.some(x=>x.label.includes('순수함')&&x.value===20));
+console.log('PASS main Daisy and enemy resistance');
